@@ -1,0 +1,6 @@
+{
+  "name": "Kwanza Budget",
+  "description": "Gestão financeira pessoal offline em Kwanza (AOA/Kz) com contas, categorias, relatórios, exportação e preparação modular para IA.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

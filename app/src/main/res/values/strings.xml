@@ -1,0 +1,61 @@
+<resources>
+    <string name="app_name">Kwanza Budget</string>
+    <string name="currency_code">AOA</string>
+    <string name="currency_symbol">Kz</string>
+
+    <!-- Navegação -->
+    <string name="nav_dashboard">Início</string>
+    <string name="nav_history">Histórico</string>
+    <string name="nav_accounts">Contas</string>
+    <string name="nav_reports">Relatórios</string>
+    <string name="nav_settings">Definições</string>
+
+    <!-- Dashboard -->
+    <string name="dashboard_greeting">Resumo financeiro</string>
+    <string name="dashboard_available_balance">Saldo total disponível</string>
+    <string name="dashboard_monthly_income">Entradas do mês</string>
+    <string name="dashboard_monthly_expense">Saídas do mês</string>
+    <string name="dashboard_monthly_net">Resultado do mês</string>
+    <string name="dashboard_quick_income">Entrada</string>
+    <string name="dashboard_quick_expense">Saída</string>
+    <string name="dashboard_quick_transfer">Transferir</string>
+    <string name="dashboard_evolution_title">Evolução financeira</string>
+    <string name="dashboard_distribution_title">Distribuição de despesas</string>
+    <string name="dashboard_recent_title">Movimentações recentes</string>
+    <string name="dashboard_see_all">Ver tudo</string>
+    <string name="dashboard_vs_last_month">vs. mês anterior</string>
+    <string name="dashboard_empty_title">Comece a registar</string>
+    <string name="dashboard_empty_message">Ainda não existem movimentações. Registe a primeira entrada ou saída para acompanhar o seu saldo real em Kz.</string>
+
+    <!-- Formulários -->
+    <string name="action_save">Guardar</string>
+    <string name="action_cancel">Cancelar</string>
+    <string name="action_delete">Eliminar</string>
+    <string name="action_edit">Editar</string>
+    <string name="action_confirm">Confirmar</string>
+    <string name="action_close">Fechar</string>
+    <string name="action_new_transaction">Nova movimentação</string>
+    <string name="action_new_account">Nova conta</string>
+    <string name="action_new_category">Nova categoria</string>
+    <string name="action_transfer">Transferir entre contas</string>
+
+    <!-- Erros e confirmações -->
+    <string name="confirm_delete_title">Eliminar registo?</string>
+    <string name="confirm_delete_message">Esta ação não pode ser anulada. Os saldos serão recalculados automaticamente.</string>
+    <string name="error_invalid_amount">Introduza um valor válido superior a zero.</string>
+    <string name="error_empty_description">Introduza uma descrição.</string>
+    <string name="error_select_account">Selecione uma conta válida.</string>
+    <string name="error_same_account">Escolha contas de origem e destino diferentes.</string>
+    <string name="error_select_category">Selecione uma categoria.</string>
+
+    <!-- Acessibilidade -->
+    <string name="cd_back">Voltar</string>
+    <string name="cd_theme_toggle">Alternar tema claro ou escuro</string>
+    <string name="cd_privacy_toggle">Ocultar ou mostrar saldos</string>
+    <string name="cd_add_transaction">Registar nova movimentação</string>
+    <string name="cd_search">Pesquisar movimentações</string>
+    <string name="cd_clear">Limpar</string>
+    <string name="cd_filter">Filtrar</string>
+    <string name="cd_settings">Definições</string>
+    <string name="cd_lock_app">Bloquear aplicação</string>
+</resources>
