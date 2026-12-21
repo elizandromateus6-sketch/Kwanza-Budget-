@@ -34,11 +34,12 @@ jobs:
       - name: Garantir permissão de execução no gradlew
         run: chmod +x ./gradlew
 
-      - name: Preparar debug.keystore para assinatura de debug
+      - name: Gerar debug.keystore
         run: |
-          if [ ! -f debug.keystore ] && [ -f debug.keystore.base64 ]; then
-            base64 -d debug.keystore.base64 > debug.keystore
-          fi
+          keytool -genkeypair -v -keystore debug.keystore \
+            -storepass android -keypass android -alias androiddebugkey \
+            -keyalg RSA -keysize 2048 -validity 10000 \
+            -dname "CN=Android Debug,O=Android,C=US"
 
       - name: Compilar APK de debug
         run: ./gradlew :app:assembleDebug --stacktrace
