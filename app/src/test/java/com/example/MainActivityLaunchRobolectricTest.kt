@@ -43,11 +43,11 @@ class MainActivityLaunchRobolectricTest {
         }
         composeRule.waitForIdle()
 
-        // Verify updated brand logo, horizontal wallet carousel, dots, and emerald/lime FAB are present on Dashboard
+        // Verify updated brand logo, horizontal account carousel (without 'Saldo Total' card), dots, and FAB are present on Dashboard
         composeRule.onNodeWithTag("brand_header_logo").assertExists()
         composeRule.onNodeWithTag("wallet_carousel_pager").assertExists()
-        composeRule.onNodeWithTag("hero_total_title", useUnmergedTree = true).assertExists()
-        composeRule.onNodeWithText("Saldo Total").assertExists()
+        composeRule.onNodeWithTag("hero_total_title", useUnmergedTree = true).assertDoesNotExist()
+        composeRule.onNodeWithText("Saldo Total").assertDoesNotExist()
         composeRule.onNodeWithTag("wallet_carousel_dots").assertExists()
         composeRule.onNodeWithTag("dashboard_green_fab").assertExists()
 

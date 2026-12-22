@@ -230,7 +230,7 @@ fun DashboardScreen(
                                 modifier = Modifier.testTag("privacy_toggle_button"),
                             ) {
                                 Icon(
-                                    imageVector = if (state.preferences.hideBalances) Icons.Rounded.Visibility else Icons.Rounded.VisibilityOff,
+                                    imageVector = if (state.preferences.hideBalances) Icons.Rounded.VisibilityOff else Icons.Rounded.Visibility,
                                     contentDescription = if (state.preferences.hideBalances) "Mostrar saldos" else "Ocultar saldos",
                                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                     modifier = Modifier.size(20.dp),

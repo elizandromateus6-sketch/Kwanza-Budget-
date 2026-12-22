@@ -55,10 +55,8 @@ import com.example.util.IconCatalog
 import kotlin.math.abs
 
 /**
- * Pillar-style horizontal snap card carousel with right-edge peeking cards:
- * - Page 0: Exclusive "Saldo Total" consolidated mint/aqua/blue gradient card
- * - Pages 1..N: Individual active account gradient cards (no Mastercard logo, no '+' button, no subtitle line)
- * - Animated pill dot indicators underneath
+ * Pillar-style horizontal snap card carousel displaying individual active account cards
+ * with right-edge peeking and animated pill dot indicators underneath.
  */
 @Composable
 fun WalletCarouselSection(
@@ -68,8 +66,10 @@ fun WalletCarouselSection(
     onCardClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    if (accountsWithBalance.isEmpty()) return
+
     val semantic = KwanzaTheme.semantic
-    val totalPages = 1 + accountsWithBalance.size
+    val totalPages = accountsWithBalance.size
     val pagerState = rememberPagerState(pageCount = { totalPages })
     val palette = semantic.chartPalette
 
@@ -79,12 +79,10 @@ fun WalletCarouselSection(
     ) {
         HorizontalPager(
             state = pagerState,
-            contentPadding = PaddingValues(start = 16.dp, end = 48.dp),
+            contentPadding = PaddingValues(start = 16.dp, end = if (totalPages > 1) 48.dp else 16.dp),
             pageSpacing = 12.dp,
             flingBehavior = PagerDefaults.flingBehavior(state = pagerState),
-            key = { page ->
-                if (page == 0) "consolidated" else "acc_${accountsWithBalance.getOrNull(page - 1)?.account?.id ?: page}"
-            },
+            key = { page -> "acc_${accountsWithBalance[page].account.id}" },
             modifier = Modifier
                 .fillMaxWidth()
                 .testTag("wallet_carousel_pager"),
@@ -97,29 +95,14 @@ fun WalletCarouselSection(
                 alpha = lerp(1f, 0.88f, pageOffset)
             }
 
-            if (page == 0) {
-                val consolidatedBalanceCents = if (accountsWithBalance.isNotEmpty()) {
-                    accountsWithBalance.sumOf { it.balanceCents }
-                } else {
-                    totalBalanceCents
-                }
-                HeroBalanceCard(
-                    totalBalanceCents = consolidatedBalanceCents,
-                    hideBalances = hideBalances,
-                    onCardClick = onCardClick,
-                    modifier = cardModifier,
-                )
-            } else {
-                val item = accountsWithBalance[page - 1]
-                val gradPair = accountGradientFor(page - 1)
-                AccountWalletCard(
-                    item = item,
-                    gradientColors = gradPair,
-                    hideBalances = hideBalances,
-                    onCardClick = onCardClick,
-                    modifier = cardModifier,
-                )
-            }
+            val item = accountsWithBalance[page]
+            AccountWalletCard(
+                item = item,
+                gradientColors = accountGradientFor(page),
+                hideBalances = hideBalances,
+                onCardClick = onCardClick,
+                modifier = cardModifier,
+            )
         }
 
         if (totalPages > 1) {
@@ -131,12 +114,8 @@ fun WalletCarouselSection(
             ) {
                 repeat(totalPages) { index ->
                     val isActive = pagerState.currentPage == index
-                    val dotAccent = if (index == 0) {
-                        semantic.heroSheen
-                    } else {
-                        val accColorIdx = accountsWithBalance.getOrNull(index - 1)?.account?.colorIndex ?: 0
-                        palette.getOrElse(accColorIdx % palette.size) { semantic.heroSheen }
-                    }
+                    val accColorIdx = accountsWithBalance.getOrNull(index)?.account?.colorIndex ?: 0
+                    val dotAccent = palette.getOrElse(accColorIdx % palette.size) { semantic.heroSheen }
                     val dotWidth by animateDpAsState(
                         targetValue = if (isActive) 20.dp else 6.dp,
                         animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
@@ -162,11 +141,11 @@ fun WalletCarouselSection(
 }
 
 private fun accountGradientFor(index: Int): List<Color> = when (index % 5) {
-    0 -> listOf(Color(0xFF42C4A0), Color(0xFF1A73A8), Color(0xFF194B8E)) // Aqua to deep blue (matching Pillar's 2nd card)
-    1 -> listOf(Color(0xFFBCEF9A), Color(0xFF63D7A6), Color(0xFF28A48F)) // Lime to emerald
-    2 -> listOf(Color(0xFF81B9F5), Color(0xFF4D7BE8), Color(0xFF394BB3)) // Sky to indigo
-    3 -> listOf(Color(0xFFF3E496), Color(0xFF9DD99A), Color(0xFF3CA38A)) // Soft gold to sage
-    else -> listOf(Color(0xFF6B8078), Color(0xFF33433E), Color(0xFF1A2220)) // Matte slate-green
+    0 -> listOf(Color(0xFFA2F2B6), Color(0xFF5AE0CE), Color(0xFF3992D8)) // Mint to aqua to blue
+    1 -> listOf(Color(0xFF42C4A0), Color(0xFF1A73A8), Color(0xFF194B8E)) // Aqua to deep blue
+    2 -> listOf(Color(0xFFBCEF9A), Color(0xFF63D7A6), Color(0xFF28A48F)) // Lime to emerald
+    3 -> listOf(Color(0xFF81B9F5), Color(0xFF4D7BE8), Color(0xFF394BB3)) // Sky to indigo
+    else -> listOf(Color(0xFFF3E496), Color(0xFF9DD99A), Color(0xFF3CA38A)) // Soft gold to sage
 }
 
 @Composable
