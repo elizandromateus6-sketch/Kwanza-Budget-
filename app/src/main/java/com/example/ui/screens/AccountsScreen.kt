@@ -20,48 +20,47 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.AccountBalanceWallet
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.SwapHoriz
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.example.data.local.entities.AccountEntity
 import com.example.domain.model.AccountType
+import com.example.domain.model.AngolanBankRegistry
+import com.example.ui.components.AccountEditorDialog
 import com.example.ui.components.ConfirmDeleteDialog
 import com.example.ui.theme.KwanzaTheme
 import com.example.ui.theme.MoneyCardStyle
 import com.example.ui.theme.MoneyHeroStyle
 import com.example.ui.viewmodel.FinanceUiState
 import com.example.util.CurrencyFormatter
-import com.example.util.IconCatalog
 
 @Composable
 fun AccountsScreen(
@@ -74,6 +73,13 @@ fun AccountsScreen(
         colorIndex: Int,
         iconKey: String,
         note: String,
+        bankName: String,
+        cardTitle: String,
+        cardStartHex: String,
+        cardEndHex: String,
+        cardAccentHex: String,
+        cardTextDark: Boolean,
+        isCustomVisual: Boolean,
     ) -> Unit,
     onDeleteAccount: (AccountEntity) -> Unit,
     onOpenTransfer: () -> Unit,
@@ -188,10 +194,12 @@ fun AccountsScreen(
 
         items(state.accountsWithBalance, key = { it.account.id }) { item ->
             val acc = item.account
-            val paletteColor = semantic.chartPalette.getOrElse(acc.colorIndex % semantic.chartPalette.size) {
-                MaterialTheme.colorScheme.primary
+            val visual = remember(acc) { AngolanBankRegistry.resolveForAccount(acc) }
+            val typeLabel = if (visual.isCash) {
+                "Dinheiro Físico"
+            } else {
+                visual.matchedBank?.displayName ?: AccountType.fromRaw(acc.type).label
             }
-            val typeLabel = AccountType.fromRaw(acc.type).label
 
             Card(
                 shape = RoundedCornerShape(18.dp),
@@ -214,17 +222,37 @@ fun AccountsScreen(
                 ) {
                     Box(
                         modifier = Modifier
-                            .size(46.dp)
-                            .clip(RoundedCornerShape(14.dp))
-                            .background(paletteColor.copy(alpha = 0.14f)),
+                            .size(width = 58.dp, height = 40.dp)
+                            .clip(RoundedCornerShape(11.dp))
+                            .background(
+                                Brush.linearGradient(
+                                    colors = listOf(visual.startColor, visual.endColor),
+                                    start = Offset(0f, 0f),
+                                    end = Offset(140f, 96f),
+                                ),
+                            ),
                         contentAlignment = Alignment.Center,
                     ) {
-                        Icon(
-                            imageVector = IconCatalog.iconFor(acc.iconKey),
-                            contentDescription = typeLabel,
-                            tint = paletteColor,
-                            modifier = Modifier.size(22.dp),
-                        )
+                        if (visual.isCash) {
+                            Icon(
+                                imageVector = Icons.Rounded.AccountBalanceWallet,
+                                contentDescription = typeLabel,
+                                tint = visual.contentColor,
+                                modifier = Modifier.size(20.dp),
+                            )
+                        } else {
+                            Text(
+                                text = visual.badgeTitle.take(6),
+                                style = MaterialTheme.typography.labelSmall.copy(
+                                    fontWeight = FontWeight.ExtraBold,
+                                    letterSpacing = 0.5.sp,
+                                    fontSize = 9.sp,
+                                ),
+                                color = visual.contentColor,
+                                maxLines = 1,
+                                overflow = TextOverflow.Clip,
+                            )
+                        }
                     }
 
                     Column(modifier = Modifier.weight(1f)) {
@@ -237,6 +265,8 @@ fun AccountsScreen(
                             text = "$typeLabel • ${item.transactionCount} mov.",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
                         )
                         if (acc.note.isNotBlank()) {
                             Text(
@@ -301,8 +331,23 @@ fun AccountsScreen(
     if (showAccountDialog) {
         AccountEditorDialog(
             editing = editingAccount,
-            onSave = { name, type, initCents, colorIdx, iconKey, note ->
-                onSaveAccount(editingAccount?.id, name, type, initCents, colorIdx, iconKey, note)
+            onSave = { result ->
+                onSaveAccount(
+                    editingAccount?.id,
+                    result.name,
+                    result.type,
+                    result.initialBalanceCents,
+                    result.colorIndex,
+                    result.iconKey,
+                    result.note,
+                    result.bankName,
+                    result.cardTitle,
+                    result.cardStartHex,
+                    result.cardEndHex,
+                    result.cardAccentHex,
+                    result.cardTextDark,
+                    result.isCustomVisual,
+                )
                 showAccountDialog = false
             },
             onDismiss = { showAccountDialog = false },
@@ -320,97 +365,4 @@ fun AccountsScreen(
             onDismiss = { deleteCandidate = null },
         )
     }
-}
-
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun AccountEditorDialog(
-    editing: AccountEntity?,
-    onSave: (String, AccountType, Long, Int, String, String) -> Unit,
-    onDismiss: () -> Unit,
-) {
-    var name by remember(editing) { mutableStateOf(editing?.name ?: "") }
-    var type by remember(editing) {
-        mutableStateOf(editing?.let { AccountType.fromRaw(it.type) } ?: AccountType.BANK)
-    }
-    var initialText by remember(editing) {
-        mutableStateOf(editing?.let { if (it.initialBalanceCents == 0L) "" else CurrencyFormatter.formatInputValue(it.initialBalanceCents) } ?: "")
-    }
-    var note by remember(editing) { mutableStateOf(editing?.note ?: "") }
-    var colorIndex by remember(editing) { mutableIntStateOf(editing?.colorIndex ?: 0) }
-    var errorText by remember { mutableStateOf<String?>(null) }
-
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(if (editing == null) "Nova conta" else "Editar conta") },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                OutlinedTextField(
-                    value = name,
-                    onValueChange = {
-                        name = it
-                        errorText = null
-                    },
-                    label = { Text("Nome da conta") },
-                    placeholder = { Text("Ex: BAI, Multicaixa, Dinheiro") },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth().testTag("account_name_input"),
-                )
-                Text("Tipo", style = MaterialTheme.typography.labelLarge)
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    verticalArrangement = Arrangement.spacedBy(4.dp),
-                ) {
-                    AccountType.entries.forEachIndexed { idx, t ->
-                        FilterChip(
-                            selected = type == t,
-                            onClick = {
-                                type = t
-                                colorIndex = idx
-                            },
-                            label = { Text(t.label, style = MaterialTheme.typography.labelSmall) },
-                        )
-                    }
-                }
-                OutlinedTextField(
-                    value = initialText,
-                    onValueChange = { initialText = it },
-                    label = { Text("Saldo inicial (Kz)") },
-                    placeholder = { Text("0,00") },
-                    singleLine = true,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                OutlinedTextField(
-                    value = note,
-                    onValueChange = { note = it },
-                    label = { Text("Nota opcional") },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                errorText?.let {
-                    Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
-                }
-            }
-        },
-        confirmButton = {
-            Button(
-                onClick = {
-                    val clean = name.trim()
-                    if (clean.isEmpty()) {
-                        errorText = "Indique o nome da conta."
-                    } else {
-                        val initCents = if (initialText.isBlank()) 0L else (CurrencyFormatter.parseToCents(initialText) ?: 0L)
-                        onSave(clean, type, initCents, colorIndex, type.iconKey, note)
-                    }
-                },
-                modifier = Modifier.testTag("save_account_button"),
-            ) {
-                Text("Guardar")
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Cancelar") }
-        },
-    )
 }

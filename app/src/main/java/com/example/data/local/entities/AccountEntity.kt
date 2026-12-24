@@ -13,4 +13,11 @@ data class AccountEntity(
     val iconKey: String = "wallet",
     val note: String = "",
     val createdAtMillis: Long = System.currentTimeMillis(),
+    val bankName: String = "",
+    val cardTitle: String = "",
+    val cardStartHex: String = "",
+    val cardEndHex: String = "",
+    val cardAccentHex: String = "",
+    val cardTextDark: Boolean = false,
+    val isCustomVisual: Boolean = false,
 )

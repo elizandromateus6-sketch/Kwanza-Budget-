@@ -385,8 +385,23 @@ private fun KwanzaBudgetRoot(viewModel: FinanceViewModel) {
                                     composable(Routes.ACCOUNTS) {
                                         AccountsScreen(
                                             state = state,
-                                            onSaveAccount = { id, name, type, initCents, colorIdx, iconKey, note ->
-                                                viewModel.saveAccount(id, name, type, initCents, colorIdx, iconKey, note)
+                                            onSaveAccount = { id, name, type, initCents, colorIdx, iconKey, note, bankName, cardTitle, cardStartHex, cardEndHex, cardAccentHex, cardTextDark, isCustomVisual ->
+                                                viewModel.saveAccount(
+                                                    existingId = id,
+                                                    name = name,
+                                                    type = type,
+                                                    initialBalanceCents = initCents,
+                                                    colorIndex = colorIdx,
+                                                    iconKey = iconKey,
+                                                    note = note,
+                                                    bankName = bankName,
+                                                    cardTitle = cardTitle,
+                                                    cardStartHex = cardStartHex,
+                                                    cardEndHex = cardEndHex,
+                                                    cardAccentHex = cardAccentHex,
+                                                    cardTextDark = cardTextDark,
+                                                    isCustomVisual = isCustomVisual,
+                                                )
                                             },
                                             onDeleteAccount = { viewModel.deleteAccount(it) },
                                             onOpenTransfer = { openNewTransaction(TransactionType.TRANSFER) },

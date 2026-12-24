@@ -28,7 +28,7 @@ import com.example.data.local.entities.TransactionEntity
         FinancialGoalEntity::class,
         AttachmentEntity::class,
     ],
-    version = 2,
+    version = 3,
     exportSchema = false,
 )
 abstract class KwanzaDatabase : RoomDatabase() {
@@ -90,6 +90,18 @@ abstract class KwanzaDatabase : RoomDatabase() {
             }
         }
 
+        private val MIGRATION_2_3 = object : Migration(2, 3) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE `accounts` ADD COLUMN `bankName` TEXT NOT NULL DEFAULT ''")
+                db.execSQL("ALTER TABLE `accounts` ADD COLUMN `cardTitle` TEXT NOT NULL DEFAULT ''")
+                db.execSQL("ALTER TABLE `accounts` ADD COLUMN `cardStartHex` TEXT NOT NULL DEFAULT ''")
+                db.execSQL("ALTER TABLE `accounts` ADD COLUMN `cardEndHex` TEXT NOT NULL DEFAULT ''")
+                db.execSQL("ALTER TABLE `accounts` ADD COLUMN `cardAccentHex` TEXT NOT NULL DEFAULT ''")
+                db.execSQL("ALTER TABLE `accounts` ADD COLUMN `cardTextDark` INTEGER NOT NULL DEFAULT 0")
+                db.execSQL("ALTER TABLE `accounts` ADD COLUMN `isCustomVisual` INTEGER NOT NULL DEFAULT 0")
+            }
+        }
+
         @Volatile
         private var INSTANCE: KwanzaDatabase? = null
 
@@ -100,7 +112,7 @@ abstract class KwanzaDatabase : RoomDatabase() {
                     KwanzaDatabase::class.java,
                     DB_NAME,
                 )
-                    .addMigrations(MIGRATION_1_2)
+                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
                     .build()
                     .also { INSTANCE = it }
             }

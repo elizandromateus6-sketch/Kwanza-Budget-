@@ -264,6 +264,13 @@ class FinanceViewModel(
         colorIndex: Int,
         iconKey: String,
         note: String,
+        bankName: String = "",
+        cardTitle: String = "",
+        cardStartHex: String = "",
+        cardEndHex: String = "",
+        cardAccentHex: String = "",
+        cardTextDark: Boolean = false,
+        isCustomVisual: Boolean = false,
         onSuccess: () -> Unit = {},
     ) {
         val cleanName = name.trim()
@@ -287,6 +294,13 @@ class FinanceViewModel(
                     } else {
                         System.currentTimeMillis()
                     },
+                    bankName = bankName.trim(),
+                    cardTitle = cardTitle.trim(),
+                    cardStartHex = cardStartHex.trim(),
+                    cardEndHex = cardEndHex.trim(),
+                    cardAccentHex = cardAccentHex.trim(),
+                    cardTextDark = cardTextDark,
+                    isCustomVisual = isCustomVisual,
                 )
                 if (existingId == null) {
                     repository.addAccount(entity)

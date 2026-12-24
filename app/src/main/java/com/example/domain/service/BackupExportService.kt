@@ -37,6 +37,13 @@ object BackupExportService {
                     put("iconKey", acc.iconKey)
                     put("note", acc.note)
                     put("createdAtMillis", acc.createdAtMillis)
+                    put("bankName", acc.bankName)
+                    put("cardTitle", acc.cardTitle)
+                    put("cardStartHex", acc.cardStartHex)
+                    put("cardEndHex", acc.cardEndHex)
+                    put("cardAccentHex", acc.cardAccentHex)
+                    put("cardTextDark", acc.cardTextDark)
+                    put("isCustomVisual", acc.isCustomVisual)
                 },
             )
         }
@@ -102,6 +109,13 @@ object BackupExportService {
                         iconKey = obj.optString("iconKey", "wallet"),
                         note = obj.optString("note", ""),
                         createdAtMillis = obj.optLong("createdAtMillis", System.currentTimeMillis()),
+                        bankName = obj.optString("bankName", ""),
+                        cardTitle = obj.optString("cardTitle", ""),
+                        cardStartHex = obj.optString("cardStartHex", ""),
+                        cardEndHex = obj.optString("cardEndHex", ""),
+                        cardAccentHex = obj.optString("cardAccentHex", ""),
+                        cardTextDark = obj.optBoolean("cardTextDark", false),
+                        isCustomVisual = obj.optBoolean("isCustomVisual", false),
                     ),
                 )
             }
