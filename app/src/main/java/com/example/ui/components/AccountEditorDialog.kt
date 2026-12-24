@@ -32,7 +32,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AccountBalance
 import androidx.compose.material.icons.rounded.AccountBalanceWallet
-import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Palette
@@ -126,8 +125,9 @@ fun AccountEditorDialog(
     var note by remember(editing) { mutableStateOf(editing?.note ?: "") }
     var errorText by remember { mutableStateOf<String?>(null) }
 
-    // Manual visual customization states
-    var manualOverride by remember(editing) { mutableStateOf(editing?.isCustomVisual ?: false) }
+    // Manual visual customization states: panel ALWAYS starts collapsed on create & edit
+    var hasCustomVisual by remember(editing) { mutableStateOf(editing?.isCustomVisual ?: false) }
+    var showManualPanel by remember(editing) { mutableStateOf(false) }
     var manualStartHex by remember(editing) {
         mutableStateOf(
             editing?.cardStartHex?.takeIf { it.isNotBlank() }
@@ -154,12 +154,11 @@ fun AccountEditorDialog(
     }
     var hueSliderValue by remember { mutableFloatStateOf(165f) }
 
-    // Live auto-match against official Angolan bank themes
-    val matchedBank = remember(bankName, isCashCategory) {
-        if (isCashCategory) null else AngolanBankRegistry.matchBank(bankName)
+    // Live auto-match from selected quick chip or typed account name
+    val matchedBank = remember(bankName, accountName, isCashCategory) {
+        if (isCashCategory) null
+        else AngolanBankRegistry.matchBank(bankName) ?: AngolanBankRegistry.matchBank(accountName)
     }
-    val bankNotRecognized = !isCashCategory && bankName.trim().length >= 2 && matchedBank == null
-    val showManualPanel = !isCashCategory && (manualOverride || bankNotRecognized)
 
     // Live balance parsed for card preview
     val previewBalanceCents = remember(initialText) {
@@ -171,7 +170,8 @@ fun AccountEditorDialog(
         isCashCategory,
         matchedBank,
         bankName,
-        manualOverride,
+        accountName,
+        hasCustomVisual,
         manualStartHex,
         manualEndHex,
         manualAccentHex,
@@ -189,20 +189,9 @@ fun AccountEditorDialog(
                 isCash = true,
                 matchedBank = null,
             )
-        } else if (!manualOverride && matchedBank != null) {
-            ResolvedCardVisual(
-                badgeTitle = matchedBank.badgeTitle,
-                startColor = AngolanBankRegistry.parseHexColor(matchedBank.startHex, Color(0xFF002855)),
-                endColor = AngolanBankRegistry.parseHexColor(matchedBank.endHex, Color(0xFF0055A5)),
-                accentColor = AngolanBankRegistry.parseHexColorOrNull(matchedBank.accentHex),
-                contentColor = if (matchedBank.darkText) Color(0xFF14110A) else Color.White,
-                iconKey = AccountType.BANK.iconKey,
-                isCash = false,
-                matchedBank = matchedBank,
-            )
-        } else {
+        } else if (hasCustomVisual) {
             val resolvedTitle = customCardTitle.ifBlank {
-                matchedBank?.badgeTitle ?: bankName.trim().ifBlank { "BANCO" }
+                matchedBank?.badgeTitle ?: bankName.ifBlank { accountName }.trim().ifBlank { "BANCO" }
             }.uppercase(Locale.ROOT).take(18)
 
             ResolvedCardVisual(
@@ -214,6 +203,29 @@ fun AccountEditorDialog(
                 iconKey = AccountType.BANK.iconKey,
                 isCash = false,
                 matchedBank = matchedBank,
+            )
+        } else if (matchedBank != null) {
+            ResolvedCardVisual(
+                badgeTitle = matchedBank.badgeTitle,
+                startColor = AngolanBankRegistry.parseHexColor(matchedBank.startHex, Color(0xFF002855)),
+                endColor = AngolanBankRegistry.parseHexColor(matchedBank.endHex, Color(0xFF0055A5)),
+                accentColor = AngolanBankRegistry.parseHexColorOrNull(matchedBank.accentHex),
+                contentColor = if (matchedBank.darkText) Color(0xFF14110A) else Color.White,
+                iconKey = AccountType.BANK.iconKey,
+                isCash = false,
+                matchedBank = matchedBank,
+            )
+        } else {
+            val fallbackTitle = bankName.ifBlank { accountName }.trim().ifBlank { "BANCO" }.uppercase(Locale.ROOT).take(18)
+            ResolvedCardVisual(
+                badgeTitle = fallbackTitle,
+                startColor = AngolanBankRegistry.parseHexColor(AngolanBankRegistry.DEFAULT_BANK_START_HEX, Color(0xFF232B2E)),
+                endColor = AngolanBankRegistry.parseHexColor(AngolanBankRegistry.DEFAULT_BANK_END_HEX, Color(0xFF121719)),
+                accentColor = AngolanBankRegistry.parseHexColorOrNull("#67D2D6"),
+                contentColor = Color.White,
+                iconKey = AccountType.BANK.iconKey,
+                isCash = false,
+                matchedBank = null,
             )
         }
     }
@@ -248,7 +260,7 @@ fun AccountEditorDialog(
                             color = MaterialTheme.colorScheme.onSurface,
                         )
                         Text(
-                            text = if (isCashCategory) "Carteira em dinheiro físico" else "Reconhecimento automático de bancos de Angola",
+                            text = if (isCashCategory) "Carteira em dinheiro físico" else "Cartão ou conta bancária",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             maxLines = 1,
@@ -299,14 +311,19 @@ fun AccountEditorDialog(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .clickable {
-                                        val next = !manualOverride
-                                        manualOverride = next
-                                        if (next && matchedBank != null && customCardTitle.isBlank()) {
-                                            manualStartHex = matchedBank.startHex
-                                            manualEndHex = matchedBank.endHex
-                                            manualAccentHex = matchedBank.accentHex
-                                            manualTextDark = matchedBank.darkText
-                                            customCardTitle = matchedBank.badgeTitle
+                                        val next = !showManualPanel
+                                        showManualPanel = next
+                                        if (next) {
+                                            if (!hasCustomVisual && matchedBank != null && customCardTitle.isBlank()) {
+                                                manualStartHex = matchedBank.startHex
+                                                manualEndHex = matchedBank.endHex
+                                                manualAccentHex = matchedBank.accentHex
+                                                manualTextDark = matchedBank.darkText
+                                                customCardTitle = matchedBank.badgeTitle
+                                            }
+                                            hasCustomVisual = true
+                                        } else {
+                                            hasCustomVisual = false
                                         }
                                     }
                                     .padding(horizontal = 14.dp, vertical = 10.dp),
@@ -332,10 +349,11 @@ fun AccountEditorDialog(
                                         )
                                         Text(
                                             text = when {
-                                                manualOverride && matchedBank != null -> "Desative para voltar ao tema ${matchedBank.badgeTitle}"
-                                                bankNotRecognized -> "Instituição não reconhecida — escolha o visual"
+                                                showManualPanel && matchedBank != null -> "Desative para voltar ao tema ${matchedBank.badgeTitle}"
+                                                showManualPanel -> "Escolha cor, gradiente, texto e sigla"
+                                                hasCustomVisual -> "Visual personalizado guardado — ative para editar"
                                                 matchedBank != null -> "Tema oficial ${matchedBank.badgeTitle} ativo"
-                                                else -> "Escolha cor, gradiente, texto e sigla"
+                                                else -> "Opcional — personalize cores, texto e sigla"
                                             },
                                             style = MaterialTheme.typography.labelSmall,
                                             color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -343,15 +361,20 @@ fun AccountEditorDialog(
                                     }
                                 }
                                 Switch(
-                                    checked = manualOverride,
+                                    checked = showManualPanel,
                                     onCheckedChange = { checked ->
-                                        manualOverride = checked
-                                        if (checked && matchedBank != null && customCardTitle.isBlank()) {
-                                            manualStartHex = matchedBank.startHex
-                                            manualEndHex = matchedBank.endHex
-                                            manualAccentHex = matchedBank.accentHex
-                                            manualTextDark = matchedBank.darkText
-                                            customCardTitle = matchedBank.badgeTitle
+                                        showManualPanel = checked
+                                        if (checked) {
+                                            if (!hasCustomVisual && matchedBank != null && customCardTitle.isBlank()) {
+                                                manualStartHex = matchedBank.startHex
+                                                manualEndHex = matchedBank.endHex
+                                                manualAccentHex = matchedBank.accentHex
+                                                manualTextDark = matchedBank.darkText
+                                                customCardTitle = matchedBank.badgeTitle
+                                            }
+                                            hasCustomVisual = true
+                                        } else {
+                                            hasCustomVisual = false
                                         }
                                     },
                                     modifier = Modifier.testTag("account_manual_toggle"),
@@ -360,9 +383,9 @@ fun AccountEditorDialog(
                         }
                     }
 
-                    // 3. Manual customization panel
+                    // 3. Manual customization panel (ONLY shown when user toggles it ON)
                     AnimatedVisibility(
-                        visible = showManualPanel,
+                        visible = !isCashCategory && showManualPanel,
                         enter = expandVertically() + fadeIn(),
                         exit = shrinkVertically() + fadeOut(),
                     ) {
@@ -371,18 +394,17 @@ fun AccountEditorDialog(
                             endHex = manualEndHex,
                             textDark = manualTextDark,
                             cardTitle = customCardTitle,
-                            cardTitlePlaceholder = matchedBank?.badgeTitle ?: bankName.trim().ifBlank { "EX: MINHA CONTA" },
+                            cardTitlePlaceholder = matchedBank?.badgeTitle ?: bankName.ifBlank { accountName }.trim().ifBlank { "EX: MINHA CONTA" },
                             hueValue = hueSliderValue,
-                            unrecognizedHint = bankNotRecognized && !manualOverride,
                             onPresetSelected = { preset ->
-                                manualOverride = true
+                                hasCustomVisual = true
                                 manualStartHex = preset.startHex
                                 manualEndHex = preset.endHex
                                 manualAccentHex = preset.accentHex
                                 manualTextDark = preset.darkText
                             },
                             onHueChange = { hue ->
-                                manualOverride = true
+                                hasCustomVisual = true
                                 hueSliderValue = hue
                                 val (s, e) = AngolanBankRegistry.hueToHexPair(hue)
                                 manualStartHex = s
@@ -390,11 +412,11 @@ fun AccountEditorDialog(
                                 manualAccentHex = ""
                             },
                             onTextDarkChange = { dark ->
-                                manualOverride = true
+                                hasCustomVisual = true
                                 manualTextDark = dark
                             },
                             onCardTitleChange = { title ->
-                                manualOverride = true
+                                hasCustomVisual = true
                                 customCardTitle = title
                             },
                         )
@@ -417,7 +439,8 @@ fun AccountEditorDialog(
                                 icon = Icons.Rounded.AccountBalanceWallet,
                                 onClick = {
                                     isCashCategory = true
-                                    manualOverride = false
+                                    hasCustomVisual = false
+                                    showManualPanel = false
                                 },
                                 modifier = Modifier
                                     .weight(1f)
@@ -435,75 +458,9 @@ fun AccountEditorDialog(
                         }
                     }
 
-                    // 5. Smart Bank Input + Auto-Match badge + Quick suggestion chips
+                    // 5. Quick Angolan bank chips (no "Instituição bancária" text block)
                     AnimatedVisibility(visible = !isCashCategory) {
-                        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                            OutlinedTextField(
-                                value = bankName,
-                                onValueChange = { bankName = it },
-                                label = { Text("Instituição bancária") },
-                                placeholder = { Text("Ex: BFA, Atlântico, BAI, BIC, BPC...") },
-                                singleLine = true,
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .testTag("account_bank_input"),
-                            )
-
-                            // Auto-match feedback pill
-                            if (matchedBank != null) {
-                                Surface(
-                                    shape = RoundedCornerShape(12.dp),
-                                    color = AngolanBankRegistry.parseHexColor(matchedBank.startHex, MaterialTheme.colorScheme.primary)
-                                        .copy(alpha = 0.16f),
-                                    border = BorderStroke(
-                                        1.dp,
-                                        AngolanBankRegistry.parseHexColor(matchedBank.startHex, MaterialTheme.colorScheme.primary)
-                                            .copy(alpha = 0.45f),
-                                    ),
-                                ) {
-                                    Row(
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .padding(horizontal = 12.dp, vertical = 8.dp),
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                    ) {
-                                        Icon(
-                                            imageVector = Icons.Rounded.AutoAwesome,
-                                            contentDescription = null,
-                                            tint = MaterialTheme.colorScheme.onSurface,
-                                            modifier = Modifier.size(16.dp),
-                                        )
-                                        Text(
-                                            text = if (manualOverride) {
-                                                "Reconhecido: ${matchedBank.displayName} (visual manual ativo)"
-                                            } else {
-                                                "Tema oficial detetado: ${matchedBank.displayName}"
-                                            },
-                                            style = MaterialTheme.typography.labelMedium,
-                                            color = MaterialTheme.colorScheme.onSurface,
-                                            maxLines = 2,
-                                            overflow = TextOverflow.Ellipsis,
-                                        )
-                                    }
-                                }
-                            } else if (bankNotRecognized) {
-                                Surface(
-                                    shape = RoundedCornerShape(12.dp),
-                                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
-                                    border = BorderStroke(1.dp, semantic.borderSubtle),
-                                ) {
-                                    Text(
-                                        text = "Banco não reconhecido — personalize o cartão acima.",
-                                        style = MaterialTheme.typography.labelMedium,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .padding(horizontal = 12.dp, vertical = 8.dp),
-                                    )
-                                }
-                            }
-
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Text(
                                 text = "Sugestões rápidas (Angola)",
                                 style = MaterialTheme.typography.labelSmall,
@@ -522,9 +479,10 @@ fun AccountEditorDialog(
                                     FilterChip(
                                         selected = selected,
                                         onClick = {
-                                            bankName = preset.badgeTitle
-                                            if (manualOverride) {
-                                                manualOverride = false
+                                            bankName = if (selected) "" else preset.badgeTitle
+                                            if (!selected && hasCustomVisual) {
+                                                hasCustomVisual = false
+                                                showManualPanel = false
                                                 customCardTitle = ""
                                             }
                                         },
@@ -646,7 +604,25 @@ fun AccountEditorDialog(
                                     cardTextDark = true,
                                     isCustomVisual = false,
                                 )
-                            } else if (!manualOverride && matchedBank != null) {
+                            } else if (hasCustomVisual) {
+                                AccountEditorResult(
+                                    name = cleanName,
+                                    type = savedType,
+                                    initialBalanceCents = initCents,
+                                    colorIndex = editing?.colorIndex ?: 1,
+                                    iconKey = savedType.iconKey,
+                                    note = note.trim(),
+                                    bankName = cleanBank.ifBlank { matchedBank?.badgeTitle ?: "" },
+                                    cardTitle = customCardTitle.trim().ifBlank {
+                                        matchedBank?.badgeTitle ?: cleanBank.ifBlank { cleanName }
+                                    }.uppercase(Locale.ROOT).take(18),
+                                    cardStartHex = manualStartHex,
+                                    cardEndHex = manualEndHex,
+                                    cardAccentHex = manualAccentHex,
+                                    cardTextDark = manualTextDark,
+                                    isCustomVisual = true,
+                                )
+                            } else if (matchedBank != null) {
                                 AccountEditorResult(
                                     name = cleanName,
                                     type = savedType,
@@ -671,14 +647,12 @@ fun AccountEditorDialog(
                                     iconKey = savedType.iconKey,
                                     note = note.trim(),
                                     bankName = cleanBank,
-                                    cardTitle = customCardTitle.trim().ifBlank {
-                                        matchedBank?.badgeTitle ?: cleanBank.ifBlank { "BANCO" }
-                                    }.uppercase(Locale.ROOT).take(18),
-                                    cardStartHex = manualStartHex,
-                                    cardEndHex = manualEndHex,
-                                    cardAccentHex = manualAccentHex,
-                                    cardTextDark = manualTextDark,
-                                    isCustomVisual = true,
+                                    cardTitle = cleanBank.ifBlank { cleanName }.uppercase(Locale.ROOT).take(18),
+                                    cardStartHex = AngolanBankRegistry.DEFAULT_BANK_START_HEX,
+                                    cardEndHex = AngolanBankRegistry.DEFAULT_BANK_END_HEX,
+                                    cardAccentHex = "#67D2D6",
+                                    cardTextDark = false,
+                                    isCustomVisual = false,
                                 )
                             }
                             onSave(result)
@@ -750,7 +724,6 @@ private fun ManualCardCustomizationPanel(
     cardTitle: String,
     cardTitlePlaceholder: String,
     hueValue: Float,
-    unrecognizedHint: Boolean,
     onPresetSelected: (com.example.domain.model.CardGradientPreset) -> Unit,
     onHueChange: (Float) -> Unit,
     onTextDarkChange: (Boolean) -> Unit,
@@ -784,13 +757,6 @@ private fun ManualCardCustomizationPanel(
             modifier = Modifier.padding(14.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            if (unrecognizedHint) {
-                Text(
-                    text = "Personalização ativa automaticamente porque a instituição não está na lista.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.primary,
-                )
-            }
 
             // 1. Gradient presets row
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
